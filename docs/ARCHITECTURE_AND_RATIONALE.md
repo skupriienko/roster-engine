@@ -1,10 +1,14 @@
 # Architecture and Engineering Rationale
 
-This document explains the design of **`roster-engine`** from first principles—moving from computer science, operating system, and wire-protocol fundamentals down to stdlib implementation details and concrete SDK edge cases.
+> **Profile:** `software-engineering` | **Proposal Type:** `architecture` | **Door:** `Two-Way Door (Reversible)`
+
+This document explains the design of **`roster-engine`** from first principles, moving from computer science, operating system, and wire-protocol fundamentals down to stdlib implementation details and concrete SDK edge cases.
 
 ---
 
-## 1. CS / OS / Protocol Fundamentals
+## Decision 1: Dependency-Free Python Core, Pure-Rust Worker & Deterministic Roster Governance
+
+### 1. CS / OS / Protocol Fundamentals
 
 Multi-agent orchestration is a **deterministic scheduling, information retrieval, and access-control problem** operating across process and context boundaries:
 
@@ -21,7 +25,7 @@ Multi-agent orchestration is a **deterministic scheduling, information retrieval
 
 ---
 
-## 2. Threat Model / Failure Mode
+### 2. Threat Model / Failure Mode
 
 Unconstrained multi-agent tooling fails along five predictable axes:
 
@@ -35,11 +39,13 @@ Unconstrained multi-agent tooling fails along five predictable axes:
 
 ---
 
-## 3. Engineering Trade-off & Design Choice
+### 3. Engineering Trade-off & Design Choice
 
-### Zero-Dependency Python Core + Optional Pure-Rust Worker
+Every architectural boundary in `roster-engine` optimizes for zero-dependency portability, bit-for-bit determinism, and `1.x` SemVer backward compatibility (`Two-Way Door`). *Via Negativa*: we reject heavyweight vector stores, native shared-library FFI bindings, and mutable global registries in favor of stdlib-first primitives paired with an optional out-of-process Rust worker.
+
+#### Zero-Dependency Python Core + Optional Pure-Rust Worker
 - **Choice**: Keep the Python package 100% stdlib-only (`dependencies = []` in `pyproject.toml`), and isolate Rust acceleration behind an optional length-prefixed subprocess (`roster_engine.rust_core`) compiled from pure safe Rust (`#![forbid(unsafe_code)]`, zero Cargo dependencies) with a transparent pure-Python fallback (`fallback.py`).
-- **Trade-off**: Avoids native wheel ABI coupling (PyO3/maturin builds across Python 3.10–3.12 and platforms) and guarantees installability anywhere Python 3.10+ runs, at the minor cost of JSON serialization across pipe boundaries when invoking the Rust worker.
+- **Trade-off**: Avoids native wheel ABI coupling across Python 3.10+ and platforms, guaranteeing installability anywhere Python runs, at the minor cost of JSON serialization across pipe boundaries when invoking the Rust worker.
 
 ### Lexical BM25 Routing vs. Vector Embeddings
 - **Choice**: Deterministic BM25 over registered IDs, names, roles, descriptions, domains, tags, and triggers.
@@ -59,11 +65,11 @@ Unconstrained multi-agent tooling fails along five predictable axes:
 
 ---
 
-## 4. Language Runtime & Stdlib Implementation
+### 4. Language Runtime & Stdlib Implementation
 
 `roster-engine` relies exclusively on Python standard library primitives:
 
-- **Typed Immutable Schemas (`models.py`)**: `str`-backed `Enum` subclasses (`Echelon`, `PipelineStage`, `RiskDoor`, `PriorityTier`, `ModelTier`) ensure seamless JSON serialization (`enum.value`) and strict `mypy` checking. All dataclasses use `frozen=True, slots=True` and implement symmetric `to_dict()` / `from_dict()` converters.
+- **Typed Immutable Schemas (`models.py`)**: `str`-backed `Enum` subclasses (`Echelon`, `PipelineStage`, `RiskDoor`, `PriorityTier`, `ModelTier`) provide direct JSON serialization (`enum.value`) and strict `mypy` checking. All dataclasses use `frozen=True, slots=True` and implement symmetric `to_dict()` / `from_dict()` converters.
 - **Registry & Atomic-Style Serialization (`registry.py`)**: Uses `dataclasses.replace` for updates, `json.dumps(..., indent=2, sort_keys=True)` for deterministic git-friendly diffs, and `Path.mkdir(parents=True, exist_ok=True)` before writing.
 - **Path-Traversal Confinement (`exporters.py`)**: `_write_bundle` resolves `output_dir.resolve()` and every candidate `(resolved_root / rel_path).resolve()`, rejecting any path where `resolved_root not in candidate.parents and candidate != resolved_root` (`ValueError`) before touching disk.
 - **Subprocess Safety (CWE-78) (`rust_core/worker.py`, `visual_diff.py`)**:
@@ -76,7 +82,9 @@ Unconstrained multi-agent tooling fails along five predictable axes:
 
 ---
 
-## 5. SDK / Package Use Cases & Edge Cases
+### 5. SDK / Package Use Cases & Edge Cases
+
+In production topologies, `roster-engine` serves as the deterministic control plane across local CLI sessions, parallel multi-repo waves, CI visual gates, and 12-tool Stdio MCP servers. All boundary inputs—empty prompts, cyclic DAGs, malformed PPM headers, clamped quota payloads, and traversal export IDs—are covered by property-based tests and bounded fallback paths. Kill criterion / rollback trigger: if the Rust worker fails framing or parity, `rust_core` falls back to pure Python immediately.
 
 ### Canonical Use Cases
 1. **Dynamic Squad Composition**: Combine `SQUAD_PRESETS` (e.g., `"lean_coding_5"`, `"security_red_blue_triad"`) with `TaxonomyEngine.select(...)` to filter by `domains`, `stages`, `echelons`, `max_cost_tier`, `door`, and `tags` (`"intersection"` vs `"union"`), plus `exclude_tags`.
@@ -93,3 +101,4 @@ Unconstrained multi-agent tooling fails along five predictable axes:
 - **Invalid PPM Headers & Dimension Mismatches**: `_read_ppm_as_rgba` skips `#` comments in P6 headers, rejects non-`P6` magic bytes, non-positive dimensions, `maxval` outside `1..255`, missing single header-delimiter whitespace, or truncated payloads; `compare_ppm_files` rejects mismatched dimensions before diffing.
 - **Quota JSON Clamping & Fallback Extraction**: `_extract_used_pct` inspects both root and nested `usage` dicts across `used_pct`, `used`/`limit`, and `100.0 - remaining_pct`, clamping `used_pct` and `remaining_pct` strictly within `[0.0, 100.0]`.
 - **Path Traversal Prevention in Exporters**: Custom agent/skill/rule IDs containing `../` that escape `output_dir` raise `ValueError` in `_write_bundle`.
+- **Kill Criteria & Rollback Trigger**: If the Rust worker fails framing or parity, `rust_core` falls back to pure Python immediately; if any host export fails path confinement, abort before writing to disk.
