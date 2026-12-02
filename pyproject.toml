@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68.0"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -12,13 +12,31 @@ license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }]
 requires-python = ">=3.10"
 dependencies = []
+keywords = [
+    "ai-agents",
+    "multi-agent",
+    "orchestration",
+    "taxonomy",
+    "bernstein-waves",
+    "arbitration",
+    "mcp",
+    "visual-diff",
+    "rust",
+]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
     "Typing :: Typed",
 ]
 
@@ -32,11 +50,17 @@ dev = [
 [project.scripts]
 roster-engine = "roster_engine.cli:main"
 
+[project.urls]
+Homepage = "https://github.com/skupriienko/roster-engine"
+Repository = "https://github.com/skupriienko/roster-engine.git"
+Issues = "https://github.com/skupriienko/roster-engine/issues"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-roster_engine = ["py.typed", "rust_core/py.typed"]
+"roster_engine" = ["py.typed"]
+"roster_engine.rust_core" = ["py.typed"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"
@@ -66,3 +90,5 @@ ignore = ["E501"]
 [tool.mypy]
 python_version = "3.10"
 strict = true
+warn_return_any = true
+warn_unused_configs = true

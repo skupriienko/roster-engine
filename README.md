@@ -153,18 +153,18 @@ Launch `roster-engine mcp` (or `python -m roster_engine.cli mcp`) and configure 
 
 Exposed MCP tools:
 
-1. `roster_list` — List registered agents, skills, rules, and package targets.
-2. `roster_group` — Group roster entities under any of the 6 taxonomy schemes.
-3. `roster_route` — Rank top-K matching agents and skills for a natural-language prompt.
-4. `roster_mutate` — Register, update, remove, or inspect an agent, skill, rule, or package.
-5. `roster_compose_squad` — Compose a squad from a preset or combinator filters (`domains`, `stages`, `echelons`, `max_cost_tier`, `door`, `tags`, `exclude_tags`, `tag_mode`).
-6. `roster_plan_waves` — Schedule Bernstein-disjoint `tasks` waves or LOC-weighted `packages` waves.
-7. `roster_check_readiness` — Verify required binaries, scripts, schemas, and URLs before a stage.
-8. `roster_guard_hook` — Evaluate `pretooluse`, `scout_model`, `fact_sheet`, `bloat_breaker`, or `quota` guards.
-9. `roster_arbitrate` — Arbitrate a proposal against objections using `RiskDoor` reversibility policies.
-10. `roster_visual_diff` — Compare two P6 binary PPM frames against a pixel-diff ratio threshold.
-11. `roster_export_host` — Export config bundles for `antigravity`, `claude_code`, `codex`, `cursor`, or `json_bundle`.
-12. `roster_benchmark` — Measure in-process latency across routing, wave planning, and arbitration.
+1. `roster_list`: List registered agents, skills, rules, and package targets.
+2. `roster_group`: Group roster entities under any of the 6 taxonomy schemes.
+3. `roster_route`: Rank top-K matching agents and skills for a natural-language prompt.
+4. `roster_mutate`: Register, update, remove, or inspect an agent, skill, rule, or package.
+5. `roster_compose_squad`: Compose a squad from a preset or combinator filters (`domains`, `stages`, `echelons`, `max_cost_tier`, `door`, `tags`, `exclude_tags`, `tag_mode`).
+6. `roster_plan_waves`: Schedule Bernstein-disjoint `tasks` waves or LOC-weighted `packages` waves.
+7. `roster_check_readiness`: Verify required binaries, scripts, schemas, and URLs before a stage.
+8. `roster_guard_hook`: Evaluate `pretooluse`, `scout_model`, `fact_sheet`, `bloat_breaker`, or `quota` guards.
+9. `roster_arbitrate`: Arbitrate a proposal against objections using `RiskDoor` reversibility policies.
+10. `roster_visual_diff`: Compare two P6 binary PPM frames against a pixel-diff ratio threshold.
+11. `roster_export_host`: Export config bundles for `antigravity`, `claude_code`, `codex`, `cursor`, or `json_bundle`.
+12. `roster_benchmark`: Measure in-process latency across routing, wave planning, and arbitration.
 
 ---
 
@@ -172,7 +172,7 @@ Exposed MCP tools:
 
 Do **not** adopt `roster-engine` if your workload falls into any of these categories:
 
-- **Single-agent scripts or linear prompt chains**: If one model call or sequential script solves the task without parallel subagents, taxomonies, risk gates, or host exports add unnecessary ceremony.
+- **Single-agent scripts or linear prompt chains**: If one model call or sequential script solves the task without parallel subagents, taxonomies, risk gates, or host exports add unnecessary ceremony.
 - **Distributed multi-node job scheduling**: `roster-engine` is a single-process deterministic governance and planning engine; it does not provide distributed locks, message queues, worker heartbeats, or container orchestration (use Temporal, Celery, Ray, or Kubernetes for distributed execution).
 - **Semantic vector search or LLM-as-judge routing**: `TaxonomyEngine.route` uses deterministic lexical BM25 (`k1=1.5, b=0.75`) over registered metadata rather than dense embeddings or neural rerankers; if routing requires deep semantic paraphrase matching across unindexed prose, pair with an embedding retriever.
 - **Compressed image formats (`PNG`, `JPEG`, `WebP`) in pure stdlib**: `visual_diff` intentionally supports raw RGBA buffers and binary P6 PPM without external imaging dependencies; raster decoding of PNG/JPEG requires an external tool (such as Playwright or ImageMagick) to convert to PPM/RGBA first.
@@ -182,11 +182,13 @@ Do **not** adopt `roster-engine` if your workload falls into any of these catego
 
 ## Documentation & Examples
 
-- [Skill Guide (`SKILL.md`)](SKILL.md) — Agent triggers, safety gates, and operational workflow.
-- [Architecture & Rationale](docs/ARCHITECTURE_AND_RATIONALE.md) — 5-layer engineering rationale from CS fundamentals to edge cases.
-- [Usage & Examples Guide](docs/USAGE_AND_EXAMPLES.md) — Detailed Python SDK, CLI, and MCP reference.
-- [Runnable Examples](examples/README.md) — Standalone scripts covering quickstart, end-to-end pipelines, and edge-case benchmarks.
+- [Skill Guide (`SKILL.md`)](https://github.com/skupriienko/roster-engine/blob/main/SKILL.md): Agent triggers, safety gates, and operational workflow.
+- [Specification and Limitations](https://github.com/skupriienko/roster-engine/blob/main/docs/SPECIFICATION_AND_LIMITATIONS.md): Normative data model, invariants, wire protocol, and limits.
+- [Architecture & Rationale](https://github.com/skupriienko/roster-engine/blob/main/docs/ARCHITECTURE_AND_RATIONALE.md): Five-layer engineering rationale from CS fundamentals to edge cases.
+- [Usage & Examples Guide](https://github.com/skupriienko/roster-engine/blob/main/docs/USAGE_AND_EXAMPLES.md): Detailed Python SDK, CLI, and MCP reference.
+- [Runnable Examples](https://github.com/skupriienko/roster-engine/blob/main/examples/README.md): Standalone scripts covering quickstart, end-to-end pipelines, and edge-case benchmarks.
+- [Changelog](https://github.com/skupriienko/roster-engine/blob/main/CHANGELOG.md): Release history and added capabilities.
 
 ## License
 
-Apache-2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Apache-2.0 (see [LICENSE](https://github.com/skupriienko/roster-engine/blob/main/LICENSE) and [NOTICE](https://github.com/skupriienko/roster-engine/blob/main/NOTICE)).

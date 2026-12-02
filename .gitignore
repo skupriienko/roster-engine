@@ -1,13 +1,20 @@
+target/
 rust/target/
-.mutmut-cache
-mutants/
-.coverage
-htmlcov/
 __pycache__/
 *.py[cod]
-.mypy_cache/
+*.egg-info/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
 dist/
 build/
-*.egg-info/
+
+# Verification & Build Artifacts
+.hypothesis/
+.coverage
+coverage.xml
+mutants/
+.mutmut-cache
+*.db
+*.sqlite
+*.sqlite3
