@@ -1,0 +1,16 @@
+[package]
+name = "roster-rs"
+version = "1.0.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Pure safe Rust deterministic kernels for routing, wave planning, and RGBA diffing"
+
+[lib]
+name = "roster_rs"
+crate-type = ["rlib"]
+
+[[bin]]
+name = "roster-rs"
+path = "src/main.rs"
+
+[dependencies]
