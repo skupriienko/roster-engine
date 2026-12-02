@@ -1,6 +1,6 @@
 # `roster-engine`
 
-Multi-agent pipelines fail from conflicting writes, runaway token spend, and unguarded irreversible actions. **`roster-engine`** is a dependency-free Python library—with an optional pure-Rust worker—for deterministic roster governance, taxonomy routing, compute/bloat guards, dialectical arbitration, visual diffing, and host configuration exporting.
+Multi-agent pipelines fail from conflicting writes, runaway token spend, and unguarded irreversible actions. **`roster-engine`** is a dependency-free Python library, with an optional pure-Rust worker, for deterministic roster governance, taxonomy routing, compute and bloat guards, dialectical arbitration, visual diffing, and host configuration exporting.
 
 ---
 

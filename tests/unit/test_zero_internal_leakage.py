@@ -89,4 +89,4 @@ def test_zero_forbidden_ffi_tokens(token: str) -> None:
         text = path.read_text(encoding="utf-8", errors="replace")
         if token in text:
             offenders.append(str(path.relative_to(REPO_ROOT)))
-    assert offenders == [], f"Forbidden FFI/unsafe token found in: {offenders}"
+    assert offenders == [], f"Forbidden FFI/raw-memory token found in: {offenders}"
