@@ -1,6 +1,8 @@
 ---
 name: roster-engine
+version: "1.0.0"
 description: Deterministic multi-agent roster governance, taxonomy routing, compute/bloat guards, Bernstein wave scheduling, dialectical arbitration, visual diffing, and host-config exporting via CLI, Python SDK, or 12-tool Stdio MCP server.
+tags: [multi-agent, orchestration, taxonomy, mcp, governance, rust]
 ---
 
 # `roster-engine` Agent Skill
