@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "roster-engine"
-version = "1.0.0"
-description = "Universal composable agent roster, taxonomy, guards, arbitration, and exporter engine"
+version = "1.1.1"
+description = "Prevents multi-agent file conflicts, runaway token spend, and unguarded irreversible actions via deterministic roster governance, 6-scheme BM25 taxonomy routing, Bernstein-disjoint wave planning, dialectical arbitration, and a pure-safe-Rust worker."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]

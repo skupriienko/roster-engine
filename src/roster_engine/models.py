@@ -88,6 +88,7 @@ class AgentProfile:
     tools: tuple[str, ...] = ()
     max_parallel: int = 1
     metadata: dict[str, Any] = field(default_factory=dict)
+    cognitive_phase: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize to a JSON-compatible dictionary."""
@@ -106,6 +107,7 @@ class AgentProfile:
             "tools": list(self.tools),
             "max_parallel": self.max_parallel,
             "metadata": dict(self.metadata),
+            "cognitive_phase": self.cognitive_phase,
         }
 
     @classmethod
@@ -126,6 +128,7 @@ class AgentProfile:
             tools=_to_str_tuple(data.get("tools")),
             max_parallel=int(data.get("max_parallel", 1)),
             metadata=dict(data.get("metadata", {})),
+            cognitive_phase=str(data.get("cognitive_phase", "")),
         )
 
 

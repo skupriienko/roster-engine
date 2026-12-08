@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import sys
 import time
+import uuid
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -25,11 +27,23 @@ from roster_engine.models import (
     SkillSpec,
 )
 from roster_engine.presets import SQUAD_PRESETS, build_default_registry
-from roster_engine.registry import RosterRegistry
+from roster_engine.registry import (
+    MAX_SESSIONS as MAX_SESSIONS,
+)
+from roster_engine.registry import (
+    RosterRegistry,
+    session_registry,
+)
+from roster_engine.registry import (
+    SessionRegistry as SessionRegistry,
+)
 from roster_engine.taxonomy import TaxonomyEngine
 from roster_engine.visual_diff import compare_ppm_files, format_visual_receipt
 
+MAX_STDIN_LINE_BYTES: int = 4_194_304
+
 SUPPORTED_PROTOCOL_VERSIONS: tuple[str, ...] = (
+    "2026-07-28",
     "2025-11-25",
     "2025-06-18",
     "2025-03-26",
@@ -38,7 +52,7 @@ SUPPORTED_PROTOCOL_VERSIONS: tuple[str, ...] = (
 
 SERVER_INFO: dict[str, str] = {
     "name": "roster-engine",
-    "version": "1.0.0",
+    "version": "1.0.1",
 }
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
@@ -597,10 +611,37 @@ def _jsonrpc_error(req_id: Any, code: int, message: str) -> dict[str, Any]:
     }
 
 
+def _extract_session_id(message: dict[str, Any], params: dict[str, Any]) -> str | None:
+    for candidate in (
+        params.get("sessionId"),
+        params.get("session_id"),
+        message.get("sessionId"),
+        message.get("session_id"),
+    ):
+        if isinstance(candidate, str) and candidate.strip():
+            return candidate.strip()
+    return None
+
+
+def _resolve_session_registry(
+    *,
+    registry: RosterRegistry | None,
+    session_id: str | None,
+) -> RosterRegistry:
+    if registry is not None:
+        if session_id:
+            session_registry[session_id] = registry
+        return registry
+    if session_id:
+        return session_registry.get_or_create(session_id, build_default_registry)
+    return build_default_registry()
+
+
 def handle_jsonrpc_message(
     message: dict[str, Any],
     *,
     registry: RosterRegistry | None = None,
+    session_id: str | None = None,
 ) -> dict[str, Any] | None:
     """Handle a single JSON-RPC 2.0 MCP message and return a response dict or None."""
     if message.get("jsonrpc") != "2.0" or not isinstance(message.get("method"), str):
@@ -615,7 +656,11 @@ def handle_jsonrpc_message(
     if req_id is None or method.startswith("notifications/"):
         return None
 
-    active_registry = registry if registry is not None else build_default_registry()
+    effective_session_id = _extract_session_id(message, params) or session_id
+    active_registry = _resolve_session_registry(
+        registry=registry,
+        session_id=effective_session_id,
+    )
 
     if method == "initialize":
         requested = str(params.get("protocolVersion", ""))
@@ -685,18 +730,66 @@ def handle_jsonrpc_message(
     return _jsonrpc_error(req_id, -32601, f"Method not found: {method!r}")
 
 
+def _iter_bounded_lines(
+    in_stream: TextIO,
+    max_bytes: int = MAX_STDIN_LINE_BYTES,
+) -> Iterator[tuple[str, bool]]:
+    """Yield (line_without_eol, exceeded_limit) from in_stream with bounded buffering."""
+    readline_fn = getattr(in_stream, "readline", None)
+    if callable(readline_fn):
+        while True:
+            raw = readline_fn(max_bytes + 3)
+            if not raw:
+                break
+            if not raw.endswith("\n") and len(raw) >= max_bytes + 3:
+                while True:
+                    chunk = readline_fn(65536)
+                    if not chunk or chunk.endswith("\n"):
+                        break
+                yield "", True
+                continue
+            stripped_nl = raw.rstrip("\r\n")
+            if len(stripped_nl.encode("utf-8")) > max_bytes:
+                yield "", True
+                continue
+            yield stripped_nl, False
+        return
+
+    for raw in in_stream:
+        stripped_nl = str(raw).rstrip("\r\n")
+        if len(stripped_nl.encode("utf-8")) > max_bytes:
+            yield "", True
+            continue
+        yield stripped_nl, False
+
+
 def run_stdio_server(
     stdin: TextIO | None = None,
     stdout: TextIO | None = None,
     *,
     registry: RosterRegistry | None = None,
+    session_id: str | None = None,
 ) -> int:
     """Run the line-delimited JSON-RPC 2.0 MCP server over stdio."""
     in_stream = stdin if stdin is not None else sys.stdin
     out_stream = stdout if stdout is not None else sys.stdout
-    session_registry = registry if registry is not None else build_default_registry()
+    default_session_id = session_id or f"stdio-{uuid.uuid4().hex}"
+    if registry is None:
+        session_registry.get_or_create(default_session_id, build_default_registry)
+    elif session_id:
+        session_registry[session_id] = registry
 
-    for raw_line in in_stream:
+    for raw_line, exceeded_limit in _iter_bounded_lines(in_stream, MAX_STDIN_LINE_BYTES):
+        if exceeded_limit:
+            err = _jsonrpc_error(
+                None,
+                -32600,
+                f"Invalid Request: stdin line exceeds {MAX_STDIN_LINE_BYTES} bytes",
+            )
+            out_stream.write(json.dumps(err) + "\n")
+            out_stream.flush()
+            continue
+
         line = raw_line.strip()
         if not line:
             continue
@@ -714,7 +807,11 @@ def run_stdio_server(
             out_stream.flush()
             continue
 
-        response = handle_jsonrpc_message(decoded, registry=session_registry)
+        response = handle_jsonrpc_message(
+            decoded,
+            registry=registry,
+            session_id=default_session_id,
+        )
         if response is not None:
             out_stream.write(json.dumps(response) + "\n")
             out_stream.flush()

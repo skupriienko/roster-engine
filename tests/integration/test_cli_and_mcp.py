@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import sys
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
@@ -13,11 +14,14 @@ import pytest
 from roster_engine.cli import main as cli_main
 from roster_engine.exporters import SUPPORTED_HOST_FORMATS
 from roster_engine.mcp_server import (
+    MAX_SESSIONS,
+    MAX_STDIN_LINE_BYTES,
     SERVER_INFO,
     SUPPORTED_PROTOCOL_VERSIONS,
     TOOL_DEFINITIONS,
     handle_jsonrpc_message,
     run_stdio_server,
+    session_registry,
 )
 from roster_engine.presets import SQUAD_PRESETS, build_default_registry
 from roster_engine.taxonomy import TaxonomyEngine
@@ -605,6 +609,9 @@ def test_cli_benchmark_and_invalid_iterations(capsys: pytest.CaptureFixture[str]
 
 
 def test_mcp_initialize_ping_notifications_and_tools_list() -> None:
+    assert "2026-07-28" in SUPPORTED_PROTOCOL_VERSIONS
+    assert SUPPORTED_PROTOCOL_VERSIONS[0] == "2026-07-28"
+
     for version in SUPPORTED_PROTOCOL_VERSIONS:
         resp = handle_jsonrpc_message(
             {
@@ -886,3 +893,81 @@ def test_cli_subprocess_and_mcp_stdio_roundtrip() -> None:
     assert len(mcp_lines) == 2
     assert mcp_lines[0]["result"]["serverInfo"]["name"] == "roster-engine"
     assert mcp_lines[1]["result"]["structuredContent"]["status"] == "AUTO_RESOLVED"
+
+
+def test_mcp_stdio_stdin_line_length_guard() -> None:
+    assert MAX_STDIN_LINE_BYTES == 4_194_304
+
+    oversized_ascii = "x" * (MAX_STDIN_LINE_BYTES + 1)
+    # 1_500_000 3-byte UTF-8 chars = 4_500_000 bytes (> 4_194_304 bytes), even though < 4_194_304 chars
+    oversized_utf8 = "\u20ac" * 1_500_000
+
+    # Exact-boundary valid JSON line of 4_194_304 bytes
+    prefix = '{"jsonrpc":"2.0","id":98,"method":"ping","params":{"pad":"'
+    suffix = '"}}'
+    pad_len = MAX_STDIN_LINE_BYTES - len(prefix) - len(suffix)
+    boundary_valid = f"{prefix}{'a' * pad_len}{suffix}"
+    assert len(boundary_valid.encode("utf-8")) == MAX_STDIN_LINE_BYTES
+
+    valid_after = json.dumps({"jsonrpc": "2.0", "id": 99, "method": "ping"})
+    stream = "\n".join([oversized_ascii, oversized_utf8, boundary_valid, valid_after]) + "\n"
+
+    stdin_buf = io.StringIO(stream)
+    stdout_buf = io.StringIO()
+    exit_code = run_stdio_server(stdin=stdin_buf, stdout=stdout_buf)
+    assert exit_code == 0
+
+    responses = [json.loads(line) for line in stdout_buf.getvalue().splitlines() if line.strip()]
+    assert len(responses) == 4
+    assert responses[0]["error"]["code"] == -32600
+    assert "4194304" in responses[0]["error"]["message"]
+    assert responses[1]["error"]["code"] == -32600
+    assert "4194304" in responses[1]["error"]["message"]
+    assert responses[2] == {"jsonrpc": "2.0", "id": 98, "result": {}}
+    assert responses[3] == {"jsonrpc": "2.0", "id": 99, "result": {}}
+
+
+def test_mcp_session_registry_bounded_lru() -> None:
+    assert MAX_SESSIONS == 256
+    assert isinstance(session_registry, OrderedDict)
+
+    saved = list(session_registry.items())
+    session_registry.clear()
+    try:
+        for idx in range(MAX_SESSIONS):
+            resp = handle_jsonrpc_message(
+                {"jsonrpc": "2.0", "id": idx, "method": "ping"},
+                session_id=f"mcp-sess-{idx:03d}",
+            )
+            assert resp == {"jsonrpc": "2.0", "id": idx, "result": {}}
+
+        assert len(session_registry) == MAX_SESSIONS
+
+        # Touch oldest session via params.sessionId to promote it in LRU
+        touch_resp = handle_jsonrpc_message(
+            {
+                "jsonrpc": "2.0",
+                "id": 900,
+                "method": "initialize",
+                "params": {"protocolVersion": "2026-07-28", "sessionId": "mcp-sess-000"},
+            }
+        )
+        assert touch_resp is not None
+        assert touch_resp["result"]["protocolVersion"] == "2026-07-28"
+
+        # Add 2 more sessions -> evicts mcp-sess-001 and mcp-sess-002, keeps mcp-sess-000
+        for extra in range(2):
+            handle_jsonrpc_message(
+                {"jsonrpc": "2.0", "id": 901 + extra, "method": "ping"},
+                session_id=f"mcp-extra-{extra}",
+            )
+
+        assert len(session_registry) == MAX_SESSIONS
+        assert "mcp-sess-000" in session_registry
+        assert "mcp-sess-001" not in session_registry
+        assert "mcp-sess-002" not in session_registry
+        assert "mcp-extra-1" in session_registry
+    finally:
+        session_registry.clear()
+        for k, v in saved:
+            session_registry[k] = v
