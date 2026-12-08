@@ -28,8 +28,13 @@ from roster_engine.presets import (
     UNIVERSAL_DOMAINS,
     build_default_registry,
 )
-from roster_engine.registry import RosterRegistry
-from roster_engine.taxonomy import TaxonomyEngine
+from roster_engine.registry import (
+    MAX_SESSIONS,
+    RosterRegistry,
+    SessionRegistry,
+    session_registry,
+)
+from roster_engine.taxonomy import TaxonomyEngine, plan_commutative_map_reduce
 from roster_engine.visual_diff import (
     compare_ppm_files,
     diff_rgba_buffers,
@@ -37,7 +42,7 @@ from roster_engine.visual_diff import (
     run_playwright_pair,
 )
 
-__version__ = "1.0.0"
+__version__ = "1.1.1"
 
 __all__ = [
     "__version__",
@@ -45,6 +50,7 @@ __all__ = [
     "ConductorBloatBreaker",
     "DialecticalArbiter",
     "Echelon",
+    "MAX_SESSIONS",
     "ModelTier",
     "PackageTarget",
     "PipelineStage",
@@ -58,6 +64,7 @@ __all__ = [
     "SQUAD_PRESETS",
     "ScoutDownshiftGuard",
     "ScoutFactSheet",
+    "SessionRegistry",
     "SkillSpec",
     "TaxonomyEngine",
     "UNIVERSAL_DOMAINS",
@@ -68,5 +75,7 @@ __all__ = [
     "diff_rgba_buffers",
     "export_bundle",
     "format_visual_receipt",
+    "plan_commutative_map_reduce",
     "run_playwright_pair",
+    "session_registry",
 ]

@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import hashlib
+import itertools
+from collections import OrderedDict
 from pathlib import Path
 
 import pytest
 
+from roster_engine import plan_commutative_map_reduce as exported_map_reduce
 from roster_engine.models import (
     AgentProfile,
     Echelon,
@@ -16,8 +20,13 @@ from roster_engine.models import (
     SkillSpec,
 )
 from roster_engine.presets import SQUAD_PRESETS, build_default_registry
-from roster_engine.registry import RosterRegistry
-from roster_engine.taxonomy import TaxonomyEngine
+from roster_engine.registry import (
+    MAX_SESSIONS,
+    RosterRegistry,
+    SessionRegistry,
+    session_registry,
+)
+from roster_engine.taxonomy import TaxonomyEngine, plan_commutative_map_reduce
 
 
 def _make_agent(
@@ -345,3 +354,101 @@ def test_plan_waves_bernstein_and_validation(monkeypatch: pytest.MonkeyPatch) ->
         engine.plan_waves(tasks, max_depth=0)
     with pytest.raises(ValueError, match="max_parallel_per_wave"):
         engine.plan_waves(tasks, max_parallel_per_wave=0)
+
+
+def test_session_registry_lru_eviction_and_recency() -> None:
+    assert MAX_SESSIONS == 256
+    assert isinstance(session_registry, OrderedDict)
+    assert session_registry.max_sessions == 256
+
+    lru = SessionRegistry()
+    assert lru.max_sessions == 256
+
+    for idx in range(MAX_SESSIONS):
+        lru[f"s-{idx:03d}"] = RosterRegistry()
+    assert len(lru) == MAX_SESSIONS
+
+    # Refresh s-000 via __getitem__, s-001 via get(), s-002 via __setitem__, s-003 via setdefault()
+    _ = lru["s-000"]
+    assert lru.get("s-001") is not None
+    assert lru.get("missing-session") is None
+    lru["s-002"] = RosterRegistry()
+    _ = lru.setdefault("s-003")
+
+    # Adding 4 more sessions must evict the 4 least-recently-used untouched keys (s-004..s-007)
+    for idx in range(MAX_SESSIONS, MAX_SESSIONS + 4):
+        lru.get_or_create(f"s-{idx:03d}", RosterRegistry)
+
+    assert len(lru) == MAX_SESSIONS
+    for retained in ("s-000", "s-001", "s-002", "s-003", "s-256", "s-259"):
+        assert retained in lru
+    for evicted in ("s-004", "s-005", "s-006", "s-007"):
+        assert evicted not in lru
+
+    with pytest.raises(ValueError, match="max_sessions"):
+        SessionRegistry(max_sessions=0)
+
+
+def test_plan_commutative_map_reduce_permutation_invariance_and_anchor_digest() -> None:
+    assert exported_map_reduce is plan_commutative_map_reduce
+
+    anchor_spec = "spec:v1:deterministic-audit"
+    expected_digest = hashlib.sha256(anchor_spec.encode()).hexdigest()
+
+    shards = ["shard-delta", "shard-alpha", "shard-charlie", "shard-bravo"]
+
+    def _map_fn(shard: str, digest: str) -> dict[str, str]:
+        return {
+            "inverted": shard[::-1],
+            "anchor": digest,
+            "shard": shard,
+        }
+
+    def _reduce_fn(outputs: list[dict[str, str]], digest: str) -> dict[str, object]:
+        return {
+            "anchor_digest": digest,
+            "items": [o["shard"] for o in outputs],
+        }
+
+    baseline = plan_commutative_map_reduce(
+        anchor_spec,
+        shards,
+        map_fn=_map_fn,
+        reduce_fn=_reduce_fn,
+        max_parallel_per_wave=2,
+    )
+    assert baseline["anchor_digest"] == expected_digest
+    assert baseline["shard_count"] == 4
+    assert all(r["anchor_digest"] == expected_digest for r in baseline["shard_results"])
+    assert all(t["metadata"]["anchor_digest"] == expected_digest for t in baseline["map_tasks"])
+    assert all(w["metadata"]["anchor_digest"] == expected_digest for w in baseline["waves"])
+
+    # Verify canonical sort by map output (not merely input shard name)
+    sorted_inverted = [o["inverted"] for o in baseline["map_outputs"]]
+    assert sorted_inverted == sorted(sorted_inverted)
+
+    # Every permutation of shards must produce the exact same plan and reduced output
+    for perm in itertools.permutations(shards):
+        res = TaxonomyEngine.plan_commutative_map_reduce(
+            anchor_spec,
+            list(perm),
+            map_fn=_map_fn,
+            reduce_fn=_reduce_fn,
+            max_parallel_per_wave=2,
+        )
+        assert res == baseline
+
+    # Duplicate shards must also remain invariant under permutation
+    dup_a = plan_commutative_map_reduce(anchor_spec, ["b", "a", "b", "c"])
+    dup_b = plan_commutative_map_reduce(anchor_spec, ["c", "b", "a", "b"])
+    assert dup_a == dup_b
+    assert dup_a["shards"] == ["a", "b", "b", "c"]
+
+    # Empty shards & validation
+    empty = plan_commutative_map_reduce(anchor_spec, [])
+    assert empty["anchor_digest"] == expected_digest
+    assert empty["shard_count"] == 0
+    assert empty["waves"] == []
+
+    with pytest.raises(ValueError, match="max_parallel_per_wave"):
+        plan_commutative_map_reduce(anchor_spec, shards, max_parallel_per_wave=0)

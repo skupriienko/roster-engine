@@ -5,6 +5,13 @@ All notable changes to `roster-engine` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-08
+
+### Added & Fixed
+- **Concise Technical Specification (`docs/spec.md`):** Added `docs/spec.md` covering `RosterRegistry`, 6-scheme `TaxonomyEngine`, guards, `DialecticalArbiter`, `visual_diff`, and the 12-tool MCP server.
+- **Models, Presets & MCP Updates (`models.py`, `presets.py`, `registry.py`, `taxonomy.py`, `mcp_server.py`):** Synced version parity (`1.1.1`) across `pyproject.toml`, `__init__.py`, and `rust/Cargo.toml`, with updated unit and integration tests.
+- **Documentation & Metadata:** Updated `README.md` with `v1.1.1` badge, `## Technical Architecture & Specialist Reference`, `## Maintainer`, and pain-first `pyproject.toml` description.
+
 ## [1.0.0] - 2026-12-02
 
 ### Added

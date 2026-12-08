@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, TypeVar
@@ -8,6 +10,8 @@ from typing import Any, TypeVar
 from roster_engine.models import AgentProfile, PackageTarget, RuleSpec, SkillSpec
 
 T = TypeVar("T", AgentProfile, SkillSpec, RuleSpec, PackageTarget)
+
+MAX_SESSIONS: int = 256
 
 
 class RosterRegistry:
@@ -203,3 +207,61 @@ class RosterRegistry:
         if not isinstance(raw, dict):
             raise ValueError("Registry JSON root must be an object")
         return cls.from_dict(raw)
+
+
+class SessionRegistry(OrderedDict[str, RosterRegistry]):
+    """Bounded OrderedDict LRU cache for session-scoped RosterRegistry instances."""
+
+    def __init__(self, max_sessions: int = MAX_SESSIONS) -> None:
+        if max_sessions < 1:
+            raise ValueError("max_sessions must be >= 1")
+        super().__init__()
+        self.max_sessions = max_sessions
+
+    def __getitem__(self, key: str) -> RosterRegistry:
+        value = super().__getitem__(key)
+        self.move_to_end(key)
+        return value
+
+    def get(self, key: str, default: Any = None) -> Any:
+        """Retrieve a session registry and refresh its LRU recency when present."""
+        if key in self:
+            self.move_to_end(key)
+            return super().__getitem__(key)
+        return default
+
+    def __setitem__(self, key: str, value: RosterRegistry) -> None:
+        if key in self:
+            self.move_to_end(key)
+        super().__setitem__(key, value)
+        while len(self) > self.max_sessions:
+            self.popitem(last=False)
+
+    def setdefault(
+        self,
+        key: str,
+        default: RosterRegistry | None = None,
+    ) -> RosterRegistry:
+        """Return existing session registry (refreshing LRU) or insert default."""
+        if key in self:
+            self.move_to_end(key)
+            return super().__getitem__(key)
+        val = default if default is not None else RosterRegistry()
+        self[key] = val
+        return val
+
+    def get_or_create(
+        self,
+        session_id: str,
+        factory: Callable[[], RosterRegistry] | None = None,
+    ) -> RosterRegistry:
+        """Fetch an existing session registry or initialize one via factory."""
+        if session_id in self:
+            self.move_to_end(session_id)
+            return super().__getitem__(session_id)
+        reg = factory() if factory is not None else RosterRegistry()
+        self[session_id] = reg
+        return reg
+
+
+session_registry: SessionRegistry = SessionRegistry(max_sessions=MAX_SESSIONS)

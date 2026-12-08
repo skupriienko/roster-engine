@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import hashlib
 import importlib
+import inspect
+import json
 import math
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from roster_engine.models import (
@@ -422,3 +425,199 @@ class TaxonomyEngine:
             wave_idx += 1
 
         return nodes
+
+    @staticmethod
+    def plan_commutative_map_reduce(
+        anchor_spec: str,
+        shards: Iterable[str],
+        *,
+        map_fn: Callable[..., Any] | None = None,
+        reduce_fn: Callable[..., Any] | None = None,
+        max_parallel_per_wave: int = 4,
+    ) -> dict[str, Any]:
+        """Plan and execute a commutative map-reduce wave graph pinned to anchor_spec."""
+        return plan_commutative_map_reduce(
+            anchor_spec,
+            shards,
+            map_fn=map_fn,
+            reduce_fn=reduce_fn,
+            max_parallel_per_wave=max_parallel_per_wave,
+        )
+
+
+def _canonical_sort_key(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, ensure_ascii=True, default=str)
+
+
+def _invoke_arity(fn: Callable[..., Any], primary: Any, anchor_digest: str) -> Any:
+    try:
+        sig = inspect.signature(fn)
+    except (TypeError, ValueError):
+        return fn(primary, anchor_digest)
+
+    positional = [
+        p
+        for p in sig.parameters.values()
+        if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
+    has_varargs = any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in sig.parameters.values())
+    if len(positional) == 1 and not has_varargs:
+        return fn(primary)
+    return fn(primary, anchor_digest)
+
+
+def plan_commutative_map_reduce(
+    anchor_spec: str,
+    shards: Iterable[str],
+    *,
+    map_fn: Callable[..., Any] | None = None,
+    reduce_fn: Callable[..., Any] | None = None,
+    max_parallel_per_wave: int = 4,
+) -> dict[str, Any]:
+    """Schedule commutative parallel map-reduce waves pinned to a SHA-256 anchor digest.
+
+    Every parallel shard is pinned to ``anchor_digest = sha256(anchor_spec)``,
+    and shard outputs are canonical-sorted during reduce so the plan and reduced
+    result are strictly invariant under any permutation of ``shards``.
+    """
+    if max_parallel_per_wave < 1:
+        raise ValueError("max_parallel_per_wave must be >= 1")
+
+    anchor_digest = hashlib.sha256(anchor_spec.encode()).hexdigest()
+    sorted_shards = sorted(str(s) for s in shards)
+
+    occ_counts: Counter[str] = Counter()
+    canonical_shards: list[tuple[str, int, str]] = []
+    for shard_text in sorted_shards:
+        occ = occ_counts[shard_text]
+        occ_counts[shard_text] = occ + 1
+        shard_digest = hashlib.sha256(
+            f"{anchor_digest}\0{shard_text}\0{occ}".encode()
+        ).hexdigest()
+        canonical_shards.append((shard_text, occ, shard_digest))
+
+    if not canonical_shards:
+        empty_outputs: list[Any] = []
+        reduced_empty = (
+            _invoke_arity(reduce_fn, empty_outputs, anchor_digest)
+            if reduce_fn is not None
+            else []
+        )
+        reduce_digest = hashlib.sha256(
+            json.dumps(
+                {"anchor_digest": anchor_digest, "outputs": empty_outputs},
+                sort_keys=True,
+                ensure_ascii=True,
+                default=str,
+            ).encode()
+        ).hexdigest()
+        return {
+            "anchor_spec": anchor_spec,
+            "anchor_digest": anchor_digest,
+            "shard_count": 0,
+            "shards": [],
+            "map_tasks": [],
+            "map_outputs": [],
+            "shard_results": [],
+            "reduced": reduced_empty,
+            "reduce_digest": reduce_digest,
+            "waves": [],
+        }
+
+    map_tasks: list[dict[str, Any]] = []
+    raw_results: list[dict[str, Any]] = []
+    for shard_text, occ, shard_digest in canonical_shards:
+        task_id = f"map:{shard_digest[:12]}"
+        output = (
+            _invoke_arity(map_fn, shard_text, anchor_digest)
+            if map_fn is not None
+            else {
+                "shard": shard_text,
+                "anchor_digest": anchor_digest,
+                "shard_digest": shard_digest,
+            }
+        )
+        map_tasks.append(
+            {
+                "id": task_id,
+                "reads": [f"anchor:{anchor_digest}", f"shard:{shard_digest}"],
+                "writes": [f"map_out:{shard_digest}"],
+                "depends_on": [],
+                "metadata": {
+                    "phase": "map",
+                    "shard": shard_text,
+                    "occurrence": occ,
+                    "shard_digest": shard_digest,
+                    "anchor_digest": anchor_digest,
+                },
+            }
+        )
+        raw_results.append(
+            {
+                "task_id": task_id,
+                "shard": shard_text,
+                "occurrence": occ,
+                "shard_digest": shard_digest,
+                "anchor_digest": anchor_digest,
+                "output": output,
+            }
+        )
+
+    map_nodes = TaxonomyEngine._python_plan_waves(
+        map_tasks,
+        max_depth=2,
+        max_parallel_per_wave=max_parallel_per_wave,
+    )
+
+    sorted_results = sorted(
+        raw_results,
+        key=lambda item: (
+            _canonical_sort_key(item["output"]),
+            str(item["shard"]),
+            int(item["occurrence"]),
+            str(item["shard_digest"]),
+        ),
+    )
+    canonical_outputs = [item["output"] for item in sorted_results]
+    reduced_value = (
+        _invoke_arity(reduce_fn, canonical_outputs, anchor_digest)
+        if reduce_fn is not None
+        else list(canonical_outputs)
+    )
+    reduce_digest = hashlib.sha256(
+        json.dumps(
+            {"anchor_digest": anchor_digest, "outputs": canonical_outputs},
+            sort_keys=True,
+            ensure_ascii=True,
+            default=str,
+        ).encode()
+    ).hexdigest()
+
+    max_map_wave = max((n.wave_index for n in map_nodes), default=-1)
+    reduce_node = WaveNode(
+        id=f"reduce:{anchor_digest[:12]}",
+        wave_index=max_map_wave + 1,
+        reads=tuple(f"map_out:{item['shard_digest']}" for item in sorted_results),
+        writes=(f"reduce_out:{anchor_digest}",),
+        depends_on=tuple(n.id for n in map_nodes),
+        metadata={
+            "phase": "reduce",
+            "anchor_digest": anchor_digest,
+            "shard_count": len(sorted_results),
+            "reduce_digest": reduce_digest,
+        },
+    )
+    all_nodes = [*map_nodes, reduce_node]
+
+    return {
+        "anchor_spec": anchor_spec,
+        "anchor_digest": anchor_digest,
+        "shard_count": len(sorted_results),
+        "shards": [item["shard"] for item in sorted_results],
+        "map_tasks": map_tasks,
+        "map_outputs": canonical_outputs,
+        "shard_results": sorted_results,
+        "reduced": reduced_value,
+        "reduce_digest": reduce_digest,
+        "waves": [n.to_dict() for n in all_nodes],
+    }

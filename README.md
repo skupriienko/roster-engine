@@ -1,6 +1,11 @@
 # `roster-engine`
 
-Multi-agent pipelines fail from conflicting writes, runaway token spend, and unguarded irreversible actions. **`roster-engine`** is a dependency-free Python library, with an optional pure-Rust worker, for deterministic roster governance, taxonomy routing, compute and bloat guards, dialectical arbitration, visual diffing, and host configuration exporting.
+[![Version: 1.1.1](https://img.shields.io/badge/version-1.1.1-blue.svg)](CHANGELOG.md)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![Rust: 2021 (Pure Safe)](https://img.shields.io/badge/rust-forbid(unsafe_code)-orange.svg)](rust/Cargo.toml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+
+Multi-agent pipelines fail from conflicting writes, runaway token spend, and unguarded irreversible actions. **`roster-engine` (`v1.1.1`)** is a dependency-free Python library, with an optional pure-Rust worker, for deterministic roster governance, taxonomy routing, compute and bloat guards, dialectical arbitration, visual diffing, and host configuration exporting.
 
 ---
 
@@ -180,7 +185,15 @@ Do **not** adopt `roster-engine` if your workload falls into any of these catego
 
 ---
 
+## Technical Architecture & Specialist Reference
+
+`roster-engine` (`v1.1.1`) pairs a dependency-free Python control plane (`src/roster_engine/`) with an optional `#![forbid(unsafe_code)]` pure-safe-Rust worker (`roster-rs` in `rust/src/`) accelerating BM25 route scoring, Bernstein-disjoint wave planning, and `8x8` block-SSIM RGBA diffing. See [docs/spec.md](docs/spec.md) and [docs/ARCHITECTURE_AND_RATIONALE.md](docs/ARCHITECTURE_AND_RATIONALE.md).
+
+---
+
 ## Documentation & Examples
+
+- [Technical Specification (`docs/spec.md`)](https://github.com/skupriienko/roster-engine/blob/main/docs/spec.md): Concise normative specification matching the codebase.
 
 - [Skill Guide (`SKILL.md`)](https://github.com/skupriienko/roster-engine/blob/main/SKILL.md): Agent triggers, safety gates, and operational workflow.
 - [Specification and Limitations](https://github.com/skupriienko/roster-engine/blob/main/docs/SPECIFICATION_AND_LIMITATIONS.md): Normative data model, invariants, wire protocol, and limits.
@@ -192,3 +205,9 @@ Do **not** adopt `roster-engine` if your workload falls into any of these catego
 ## License
 
 Apache-2.0 (see [LICENSE](https://github.com/skupriienko/roster-engine/blob/main/LICENSE) and [NOTICE](https://github.com/skupriienko/roster-engine/blob/main/NOTICE)).
+
+---
+
+## Maintainer
+
+Serhii Kupriienko (@skupriienko) — https://github.com/skupriienko · https://skupriienko.github.io/
