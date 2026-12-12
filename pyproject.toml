@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=77.0.3", "wheel"]
+requires = ["setuptools>=75.0.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "roster-engine"
-version = "1.1.1"
+version = "1.1.2"
 description = "Prevents multi-agent file conflicts, runaway token spend, and unguarded irreversible actions via deterministic roster governance, 6-scheme BM25 taxonomy routing, Bernstein-disjoint wave planning, dialectical arbitration, and a pure-safe-Rust worker."
 readme = "README.md"
 license = "Apache-2.0"
@@ -44,8 +44,8 @@ classifiers = [
 dev = [
     "pytest>=8.0.0",
     "hypothesis>=6.0.0",
-    "ruff>=0.4.0",
-    "mypy>=1.10.0",
+    "ruff>=0.11.0",
+    "mypy>=1.14.0",
 ]
 
 [project.scripts]
