@@ -236,7 +236,8 @@ class SessionRegistry(OrderedDict[str, RosterRegistry]):
             self.move_to_end(key)
         super().__setitem__(key, value)
         while len(self) > self.max_sessions:
-            self.popitem(last=False)
+            oldest_key = next(iter(self))
+            del self[oldest_key]
 
     def setdefault(
         self,
