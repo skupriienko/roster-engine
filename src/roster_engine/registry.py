@@ -220,7 +220,8 @@ class SessionRegistry(OrderedDict[str, RosterRegistry]):
 
     def __getitem__(self, key: str) -> RosterRegistry:
         value = super().__getitem__(key)
-        self.move_to_end(key)
+        if key in self:
+            self.move_to_end(key)
         return value
 
     def get(self, key: str, default: Any = None) -> Any:
