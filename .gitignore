@@ -18,3 +18,8 @@ mutants/
 *.db
 *.sqlite
 *.sqlite3
+
+*$py.class
+htmlcov/
+.venv/
+venv/
