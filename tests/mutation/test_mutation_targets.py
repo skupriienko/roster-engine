@@ -216,9 +216,7 @@ class TestScoutDownshiftGuardMutations:
         assert res_fallback == {"decision": "allow", "overwrite": {"Model": "flash"}}
 
         # Non-downshifted: already flash
-        res_flash = ScoutDownshiftGuard.evaluate_pretooluse_hook(
-            {"agent_type": "scout", "model": "flash"}
-        )
+        res_flash = ScoutDownshiftGuard.evaluate_pretooluse_hook({"agent_type": "scout", "model": "flash"})
         assert res_flash == {"decision": "allow"}
 
         # Non-downshifted: non-scout builder
@@ -259,8 +257,7 @@ class TestConductorBloatBreakerMutations:
             "max_reads": 4,
             "action": "block",
             "reason": (
-                "Root conductor exceeded direct read limit on 'read_file' "
-                "(5 > 4); delegate remaining reads to a scout."
+                "Root conductor exceeded direct read limit on 'read_file' (5 > 4); delegate remaining reads to a scout."
             ),
         }
 
@@ -334,9 +331,7 @@ class TestConductorBloatBreakerMutations:
         assert from_quotas.used_pct == pytest.approx(85.0)
         assert from_quotas.recommend_downshift is True
 
-        empty_quotas = ConductorBloatBreaker.parse_quota_snapshot(
-            json.dumps({"quotas": [], "remaining_pct": 20.0})
-        )
+        empty_quotas = ConductorBloatBreaker.parse_quota_snapshot(json.dumps({"quotas": [], "remaining_pct": 20.0}))
         assert empty_quotas.used_pct == pytest.approx(80.0)
         assert empty_quotas.remaining_pct == pytest.approx(20.0)
         assert empty_quotas.recommend_downshift is True
@@ -348,23 +343,17 @@ class TestConductorBloatBreakerMutations:
         assert clamped_high.used_pct == 100.0
         assert clamped_high.remaining_pct == 0.0
 
-        clamped_low = ConductorBloatBreaker.parse_quota_snapshot(
-            json.dumps({"used_pct": -5.0, "remaining_pct": 150.0})
-        )
+        clamped_low = ConductorBloatBreaker.parse_quota_snapshot(json.dumps({"used_pct": -5.0, "remaining_pct": 150.0}))
         assert clamped_low.used_pct == 0.0
         assert clamped_low.remaining_pct == 100.0
 
-        zero_limit = ConductorBloatBreaker.parse_quota_snapshot(
-            json.dumps({"used": 10, "limit": 0})
-        )
+        zero_limit = ConductorBloatBreaker.parse_quota_snapshot(json.dumps({"used": 10, "limit": 0}))
         assert zero_limit.provider == "unknown"
         assert zero_limit.model == "unknown"
         assert zero_limit.used_pct == 0.0
         assert zero_limit.remaining_pct == 100.0
 
-        rounding = ConductorBloatBreaker.parse_quota_snapshot(
-            json.dumps({"used": 1, "limit": 3})
-        )
+        rounding = ConductorBloatBreaker.parse_quota_snapshot(json.dumps({"used": 1, "limit": 3}))
         assert rounding.remaining_pct == pytest.approx(66.6667)
 
 
@@ -430,10 +419,7 @@ class TestDialecticalArbiterMutations:
             "max_rounds": 3,
             "proposal": "Drop production database",
             "objections": [],
-            "resolution": (
-                "Action is classified as ONE_WAY_DOOR; human approval is required "
-                "before proceeding."
-            ),
+            "resolution": ("Action is classified as ONE_WAY_DOOR; human approval is required before proceeding."),
         }
 
     def test_two_way_door_round_1_vs_round_2_boundaries(self) -> None:
@@ -452,10 +438,7 @@ class TestDialecticalArbiterMutations:
             "max_rounds": 1,
             "proposal": "Refactor helper",
             "objections": ["needs extra unit test"],
-            "resolution": (
-                "Auto-resolved TWO_WAY_DOOR proposal in round 1/1 "
-                "after logging 1 reversible objection(s)."
-            ),
+            "resolution": ("Auto-resolved TWO_WAY_DOOR proposal in round 1/1 after logging 1 reversible objection(s)."),
         }
 
         # round_num == 2 > max_rounds == 1 with objection -> WAITING_HUMAN
@@ -474,8 +457,7 @@ class TestDialecticalArbiterMutations:
             "proposal": "Refactor helper",
             "objections": ["needs extra unit test"],
             "resolution": (
-                "Arbitration exceeded max_rounds (2 > 1) with "
-                "1 unresolved objection(s); awaiting human decision."
+                "Arbitration exceeded max_rounds (2 > 1) with 1 unresolved objection(s); awaiting human decision."
             ),
         }
 
@@ -494,10 +476,7 @@ class TestDialecticalArbiterMutations:
             "max_rounds": 1,
             "proposal": "Refactor helper",
             "objections": [],
-            "resolution": (
-                "Auto-resolved TWO_WAY_DOOR proposal in round 2/1 "
-                "with zero objections."
-            ),
+            "resolution": ("Auto-resolved TWO_WAY_DOOR proposal in round 2/1 with zero objections."),
         }
 
     def test_read_only_door_round_boundaries(self) -> None:

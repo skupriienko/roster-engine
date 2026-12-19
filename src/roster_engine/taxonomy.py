@@ -254,10 +254,7 @@ class TaxonomyEngine:
     def _bm25_route(prompt: str, docs: list[dict[str, Any]], top_k: int) -> list[dict[str, Any]]:
         query_tokens = _tokenize(prompt)
         if not query_tokens:
-            return [
-                {"id": d["id"], "kind": d["kind"], "name": d["name"], "score": 0.0}
-                for d in docs[:top_k]
-            ]
+            return [{"id": d["id"], "kind": d["kind"], "name": d["name"], "score": 0.0} for d in docs[:top_k]]
 
         tokenized_docs = [_tokenize(str(d["text"])) for d in docs]
         n_docs = len(tokenized_docs)
@@ -491,18 +488,12 @@ def plan_commutative_map_reduce(
     for shard_text in sorted_shards:
         occ = occ_counts[shard_text]
         occ_counts[shard_text] = occ + 1
-        shard_digest = hashlib.sha256(
-            f"{anchor_digest}\0{shard_text}\0{occ}".encode()
-        ).hexdigest()
+        shard_digest = hashlib.sha256(f"{anchor_digest}\0{shard_text}\0{occ}".encode()).hexdigest()
         canonical_shards.append((shard_text, occ, shard_digest))
 
     if not canonical_shards:
         empty_outputs: list[Any] = []
-        reduced_empty = (
-            _invoke_arity(reduce_fn, empty_outputs, anchor_digest)
-            if reduce_fn is not None
-            else []
-        )
+        reduced_empty = _invoke_arity(reduce_fn, empty_outputs, anchor_digest) if reduce_fn is not None else []
         reduce_digest = hashlib.sha256(
             json.dumps(
                 {"anchor_digest": anchor_digest, "outputs": empty_outputs},
@@ -580,9 +571,7 @@ def plan_commutative_map_reduce(
     )
     canonical_outputs = [item["output"] for item in sorted_results]
     reduced_value = (
-        _invoke_arity(reduce_fn, canonical_outputs, anchor_digest)
-        if reduce_fn is not None
-        else list(canonical_outputs)
+        _invoke_arity(reduce_fn, canonical_outputs, anchor_digest) if reduce_fn is not None else list(canonical_outputs)
     )
     reduce_digest = hashlib.sha256(
         json.dumps(

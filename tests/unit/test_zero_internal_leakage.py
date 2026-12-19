@@ -8,9 +8,7 @@ _RAW_ROOT = Path(__file__).resolve().parents[2]
 REPO_ROOT = _RAW_ROOT.parent if _RAW_ROOT.name == "mutants" else _RAW_ROOT
 THIS_FILE = Path(__file__).resolve()
 
-SCAN_EXTENSIONS: frozenset[str] = frozenset(
-    {".py", ".rs", ".toml", ".md", ".txt", ".json", ".yaml"}
-)
+SCAN_EXTENSIONS: frozenset[str] = frozenset({".py", ".rs", ".toml", ".md", ".txt", ".json", ".yaml"})
 
 SKIP_DIR_NAMES: frozenset[str] = frozenset(
     {
@@ -42,7 +40,11 @@ FORBIDDEN_FFI_TOKENS: tuple[str, ...] = (
 
 
 def _should_skip(path: Path) -> bool:
-    if path.resolve() == THIS_FILE or path.name in {"test_zero_internal_leakage.py", "mutmut-stats.json"} or path.name.endswith(".meta"):
+    if (
+        path.resolve() == THIS_FILE
+        or path.name in {"test_zero_internal_leakage.py", "mutmut-stats.json"}
+        or path.name.endswith(".meta")
+    ):
         return True
     rel = path.relative_to(REPO_ROOT)
     parts = rel.parts

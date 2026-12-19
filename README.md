@@ -125,11 +125,18 @@ engine = TaxonomyEngine(registry)
 matches = engine.route("supply chain audit and security review", top_k=3)
 
 # Plan Bernstein-disjoint execution waves (no RAW/WAR/WAW hazards in a wave)
-waves = engine.plan_waves([
-    {"id": "scan_auth", "reads": ["auth.py"], "writes": ["reports/auth.json"], "depends_on": []},
-    {"id": "scan_api", "reads": ["api.py"], "writes": ["reports/api.json"], "depends_on": []},
-    {"id": "merge", "reads": ["reports/auth.json", "reports/api.json"], "writes": ["summary.md"], "depends_on": ["scan_auth", "scan_api"]},
-])
+waves = engine.plan_waves(
+    [
+        {"id": "scan_auth", "reads": ["auth.py"], "writes": ["reports/auth.json"], "depends_on": []},
+        {"id": "scan_api", "reads": ["api.py"], "writes": ["reports/api.json"], "depends_on": []},
+        {
+            "id": "merge",
+            "reads": ["reports/auth.json", "reports/api.json"],
+            "writes": ["summary.md"],
+            "depends_on": ["scan_auth", "scan_api"],
+        },
+    ]
+)
 
 # Enforce scout model downshift and one-way-door arbitration
 downshift = ScoutDownshiftGuard.enforce_scout_model("researcher", "deep_pro", file_count=15)

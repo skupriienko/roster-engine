@@ -837,7 +837,14 @@ def test_mcp_error_handling_direct_and_stdio() -> None:
         json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
         json.dumps({"jsonrpc": "2.0", "id": 10, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}}),
         json.dumps({"jsonrpc": "2.0", "id": 11, "method": "tools/list"}),
-        json.dumps({"jsonrpc": "2.0", "id": 12, "method": "tools/call", "params": {"name": "roster_list", "arguments": {"kind": "rules"}}}),
+        json.dumps(
+            {
+                "jsonrpc": "2.0",
+                "id": 12,
+                "method": "tools/call",
+                "params": {"name": "roster_list", "arguments": {"kind": "rules"}},
+            }
+        ),
     ]
     stdin_buf = io.StringIO("\n".join(lines) + "\n")
     stdout_buf = io.StringIO()
@@ -877,7 +884,14 @@ def test_cli_subprocess_and_mcp_stdio_roundtrip() -> None:
     mcp_input = (
         json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}})
         + "\n"
-        + json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "roster_arbitrate", "arguments": {"proposal": "Ship patch"}}})
+        + json.dumps(
+            {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/call",
+                "params": {"name": "roster_arbitrate", "arguments": {"proposal": "Ship patch"}},
+            }
+        )
         + "\n"
     )
     mcp_proc = subprocess.run(

@@ -396,23 +396,11 @@ def _tool_compose_squad(args: dict[str, Any], registry: RosterRegistry) -> dict[
 
     domains = args.get("domains") if args.get("domains") is not None else preset_cfg.get("domains")
     raw_stages = args.get("stages")
-    stages = (
-        [PipelineStage(str(s)) for s in raw_stages]
-        if raw_stages is not None
-        else preset_cfg.get("stages")
-    )
+    stages = [PipelineStage(str(s)) for s in raw_stages] if raw_stages is not None else preset_cfg.get("stages")
     raw_echelons = args.get("echelons")
-    echelons = (
-        [Echelon(str(e)) for e in raw_echelons]
-        if raw_echelons is not None
-        else preset_cfg.get("echelons")
-    )
+    echelons = [Echelon(str(e)) for e in raw_echelons] if raw_echelons is not None else preset_cfg.get("echelons")
     raw_cost = args.get("max_cost_tier")
-    max_cost_tier = (
-        ModelTier(str(raw_cost))
-        if raw_cost is not None
-        else preset_cfg.get("model_tier")
-    )
+    max_cost_tier = ModelTier(str(raw_cost)) if raw_cost is not None else preset_cfg.get("model_tier")
     raw_door = args.get("door")
     door = RiskDoor(str(raw_door)) if raw_door is not None else None
 
@@ -664,11 +652,7 @@ def handle_jsonrpc_message(
 
     if method == "initialize":
         requested = str(params.get("protocolVersion", ""))
-        negotiated = (
-            requested
-            if requested in SUPPORTED_PROTOCOL_VERSIONS
-            else SUPPORTED_PROTOCOL_VERSIONS[0]
-        )
+        negotiated = requested if requested in SUPPORTED_PROTOCOL_VERSIONS else SUPPORTED_PROTOCOL_VERSIONS[0]
         return {
             "jsonrpc": "2.0",
             "id": req_id,

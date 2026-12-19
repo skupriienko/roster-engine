@@ -27,10 +27,7 @@ class DialecticalArbiter:
                 "max_rounds": max_rounds,
                 "proposal": proposal,
                 "objections": cleaned_objections,
-                "resolution": (
-                    "Action is classified as ONE_WAY_DOOR; human approval is required "
-                    "before proceeding."
-                ),
+                "resolution": ("Action is classified as ONE_WAY_DOOR; human approval is required before proceeding."),
             }
 
         if round_num > max_rounds and cleaned_objections:
@@ -54,8 +51,7 @@ class DialecticalArbiter:
             )
         else:
             resolution = (
-                f"Auto-resolved {door_type.value} proposal in round {round_num}/{max_rounds} "
-                "with zero objections."
+                f"Auto-resolved {door_type.value} proposal in round {round_num}/{max_rounds} with zero objections."
             )
 
         return {

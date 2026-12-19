@@ -26,13 +26,9 @@ def diff_rgba_buffers(
     total_pixels = width * height
     expected_len = total_pixels * 4
     if len(before) != expected_len:
-        raise ValueError(
-            f"'before' buffer length {len(before)} does not match expected {expected_len} bytes."
-        )
+        raise ValueError(f"'before' buffer length {len(before)} does not match expected {expected_len} bytes.")
     if len(after) != expected_len:
-        raise ValueError(
-            f"'after' buffer length {len(after)} does not match expected {expected_len} bytes."
-        )
+        raise ValueError(f"'after' buffer length {len(after)} does not match expected {expected_len} bytes.")
 
     native_receipt = _try_native_diff(before, after, width, height, threshold)
     if native_receipt is not None:
@@ -139,9 +135,7 @@ def _read_ppm_as_rgba(path: Path) -> tuple[bytes, int, int]:
     expected_rgb = width * height * 3
     rgb_data = raw[idx:]
     if len(rgb_data) != expected_rgb:
-        raise ValueError(
-            f"PPM pixel payload size {len(rgb_data)} does not match expected {expected_rgb} bytes."
-        )
+        raise ValueError(f"PPM pixel payload size {len(rgb_data)} does not match expected {expected_rgb} bytes.")
 
     rgba = bytearray(width * height * 4)
     src = 0
@@ -168,9 +162,7 @@ def compare_ppm_files(
     before_rgba, w1, h1 = _read_ppm_as_rgba(before_file)
     after_rgba, w2, h2 = _read_ppm_as_rgba(after_file)
     if (w1, h1) != (w2, h2):
-        raise ValueError(
-            f"PPM dimensions do not match: {w1}x{h1} vs {w2}x{h2}."
-        )
+        raise ValueError(f"PPM dimensions do not match: {w1}x{h1} vs {w2}x{h2}.")
 
     receipt = diff_rgba_buffers(before_rgba, after_rgba, w1, h1, threshold=threshold)
     return VisualDiffReceipt(
