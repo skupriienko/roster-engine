@@ -136,11 +136,7 @@ def _bernstein_tasks_strategy(draw: st.DrawFn) -> list[dict[str, Any]]:
         reads = draw(st.lists(st.sampled_from(resources), max_size=3, unique=True))
         writes = draw(st.lists(st.sampled_from(resources), max_size=2, unique=True))
         possible_deps = [f"t_{j}" for j in range(idx)]
-        deps = (
-            draw(st.lists(st.sampled_from(possible_deps), max_size=2, unique=True))
-            if possible_deps
-            else []
-        )
+        deps = draw(st.lists(st.sampled_from(possible_deps), max_size=2, unique=True)) if possible_deps else []
         tasks.append(
             {
                 "id": tid,
@@ -184,9 +180,7 @@ def test_plan_waves_bernstein_invariant(
 
 
 @given(
-    agent_type=st.sampled_from(
-        ["scout", "researcher", "explorer", "recon", "scout_researcher", "mapper"]
-    ),
+    agent_type=st.sampled_from(["scout", "researcher", "explorer", "recon", "scout_researcher", "mapper"]),
     requested_model=st.sampled_from(
         ["", "inherit", "opus", "sonnet", "deep_pro", "standard", "flash", "flash_lite", "FLASH"]
     ),

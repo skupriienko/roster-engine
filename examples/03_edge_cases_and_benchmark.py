@@ -28,9 +28,7 @@ def _require(condition: bool, message: str) -> None:
 
 
 def _call_mcp(method: str, params: dict[str, Any], req_id: int = 1) -> dict[str, Any]:
-    response = handle_jsonrpc_message(
-        {"jsonrpc": "2.0", "id": req_id, "method": method, "params": params}
-    )
+    response = handle_jsonrpc_message({"jsonrpc": "2.0", "id": req_id, "method": method, "params": params})
     _require(response is not None and "result" in response, f"Unexpected MCP response for {method}")
     assert_result = response["result"] if response is not None else {}
     return dict(assert_result)

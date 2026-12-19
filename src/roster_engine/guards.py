@@ -82,9 +82,7 @@ class ScoutDownshiftGuard:
             "allowed": True,
             "downshifted": True,
             "effective_model": "flash",
-            "reason": (
-                f"Downshifted '{cleaned_model}' to 'flash' for scout/recon task{scope_note}."
-            ),
+            "reason": (f"Downshifted '{cleaned_model}' to 'flash' for scout/recon task{scope_note}."),
         }
 
     @staticmethod
@@ -115,9 +113,7 @@ class ScoutDownshiftGuard:
     def evaluate_pretooluse_hook(payload: dict[str, Any]) -> dict[str, Any]:
         """Evaluate a pre-tool-use hook payload and emit model overwrite directives when downshifted."""
         tool_input = payload.get("tool_input")
-        source: dict[str, Any] = (
-            tool_input if isinstance(tool_input, dict) else payload
-        )
+        source: dict[str, Any] = tool_input if isinstance(tool_input, dict) else payload
 
         agent_type = str(
             source.get("agent_type")
@@ -127,20 +123,12 @@ class ScoutDownshiftGuard:
             or ""
         )
         requested_model = str(
-            source.get("model")
-            or source.get("Model")
-            or payload.get("model")
-            or payload.get("Model")
-            or "inherit"
+            source.get("model") or source.get("Model") or payload.get("model") or payload.get("Model") or "inherit"
         )
         raw_file_count = source.get("file_count", payload.get("file_count", 0))
         file_count = int(raw_file_count) if raw_file_count is not None else 0
         intent = str(
-            source.get("intent")
-            or source.get("Prompt")
-            or payload.get("intent")
-            or payload.get("Prompt")
-            or ""
+            source.get("intent") or source.get("Prompt") or payload.get("intent") or payload.get("Prompt") or ""
         )
 
         verdict = ScoutDownshiftGuard.enforce_scout_model(
@@ -205,11 +193,7 @@ class ConductorBloatBreaker:
             data: dict[str, Any] = parsed[0]
         elif isinstance(parsed, dict):
             quotas = parsed.get("quotas")
-            data = (
-                quotas[0]
-                if isinstance(quotas, list) and quotas and isinstance(quotas[0], dict)
-                else parsed
-            )
+            data = quotas[0] if isinstance(quotas, list) and quotas and isinstance(quotas[0], dict) else parsed
         else:
             raise ValueError("Quota JSON must decode to a JSON object or non-empty list.")
 
@@ -271,9 +255,7 @@ class PreStageReadinessGate:
         missing_schemas = [s for s in manifest.schemas if not Path(s).exists()]
         invalid_urls = [u for u in manifest.urls if not _is_valid_url(u)]
 
-        ready = not (
-            missing_binaries or missing_scripts or missing_schemas or invalid_urls
-        )
+        ready = not (missing_binaries or missing_scripts or missing_schemas or invalid_urls)
         return {
             "ready": ready,
             "missing_binaries": missing_binaries,

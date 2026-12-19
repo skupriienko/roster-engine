@@ -116,15 +116,11 @@ def _render_claude_code(registry: RosterRegistry) -> dict[str, str]:
     ]
     for agent in agents:
         lines.append(
-            f"- **{agent.name}** (`{agent.id}`, `{agent.echelon.value}`, `{agent.model_tier.value}`): "
-            f"{agent.role}"
+            f"- **{agent.name}** (`{agent.id}`, `{agent.echelon.value}`, `{agent.model_tier.value}`): {agent.role}"
         )
     lines.extend(["", "## Rules", ""])
     for rule in rules:
-        lines.append(
-            f"- **{rule.title}** (`{rule.priority.value}`, `{rule.risk_door.value}`): "
-            f"{rule.description}"
-        )
+        lines.append(f"- **{rule.title}** (`{rule.priority.value}`, `{rule.risk_door.value}`): {rule.description}")
 
     files: dict[str, str] = {"CLAUDE.md": "\n".join(lines) + "\n"}
     for agent in agents:
@@ -146,9 +142,7 @@ def _render_codex(registry: RosterRegistry) -> dict[str, str]:
         "",
     ]
     for agent in agents:
-        lines.append(
-            f"- `{agent.id}` ({agent.echelon.value}, {agent.model_tier.value}): {agent.role}"
-        )
+        lines.append(f"- `{agent.id}` ({agent.echelon.value}, {agent.model_tier.value}): {agent.role}")
     lines.extend(["", "## Governance Rules", ""])
     for rule in rules:
         lines.append(f"- `{rule.id}` [{rule.risk_door.value}]: {rule.description}")
@@ -225,9 +219,7 @@ def export_bundle(
     renderer = renderers.get(normalized)
     if renderer is None:
         supported = ", ".join(SUPPORTED_HOST_FORMATS)
-        raise ValueError(
-            f"Unsupported host_format {host_format!r}. Supported formats: {supported}."
-        )
+        raise ValueError(f"Unsupported host_format {host_format!r}. Supported formats: {supported}.")
 
     files = renderer(registry)
     for rel_path in files:

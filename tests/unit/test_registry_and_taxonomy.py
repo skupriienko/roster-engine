@@ -153,15 +153,9 @@ def test_taxonomy_all_six_group_by_schemes_and_custom_domain() -> None:
         tags=("genomics",),
     )
     reg.register_agent(custom_agent)
-    reg.register_package(
-        PackageTarget(id="p_heavy", name="Heavy", path="p/heavy", loc=2400, domain="custom_biotech")
-    )
-    reg.register_package(
-        PackageTarget(id="p_med", name="Med", path="p/med", loc=900, domain="custom_biotech")
-    )
-    reg.register_package(
-        PackageTarget(id="p_light", name="Light", path="p/light", loc=250, domain="custom_biotech")
-    )
+    reg.register_package(PackageTarget(id="p_heavy", name="Heavy", path="p/heavy", loc=2400, domain="custom_biotech"))
+    reg.register_package(PackageTarget(id="p_med", name="Med", path="p/med", loc=900, domain="custom_biotech"))
+    reg.register_package(PackageTarget(id="p_light", name="Light", path="p/light", loc=250, domain="custom_biotech"))
 
     engine = TaxonomyEngine(reg)
 
