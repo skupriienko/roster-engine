@@ -27,7 +27,7 @@ FORBIDDEN_LEAKAGE_TOKENS: tuple[str, ...] = (
     "vue.gov." + "ua",
     "е-" + "ВУЕ",
     "/home/" + "serhii",
-    "kupriienko." + "dev@example.org",
+    "kupriienko." + "serhii" + "@" + "gmail.com",
 )
 
 FORBIDDEN_FFI_TOKENS: tuple[str, ...] = (

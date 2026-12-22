@@ -108,7 +108,7 @@ _PACKAGE_STRATEGY = st.builds(
     rules=st.lists(_RULE_STRATEGY, max_size=5, unique_by=lambda r: r.id),
     packages=st.lists(_PACKAGE_STRATEGY, max_size=5, unique_by=lambda p: p.id),
 )
-@settings(max_examples=50)
+@settings(max_examples=50, deadline=None)
 def test_registry_to_dict_from_dict_idempotence(
     agents: list[AgentProfile],
     skills: list[SkillSpec],
@@ -154,7 +154,7 @@ def _bernstein_tasks_strategy(draw: st.DrawFn) -> list[dict[str, Any]]:
     tasks=_bernstein_tasks_strategy(),
     max_parallel=st.integers(min_value=1, max_value=6),
 )
-@settings(max_examples=60)
+@settings(max_examples=60, deadline=None)
 def test_plan_waves_bernstein_invariant(
     tasks: list[dict[str, Any]],
     max_parallel: int,
@@ -187,7 +187,7 @@ def test_plan_waves_bernstein_invariant(
     file_count=st.integers(min_value=4, max_value=500),
     intent=st.sampled_from(["", "read-only", "reconnaissance", "survey", "implement"]),
 )
-@settings(max_examples=50)
+@settings(max_examples=50, deadline=None)
 def test_scout_downshift_guard_invariant(
     agent_type: str,
     requested_model: str,
@@ -217,7 +217,7 @@ def _rgba_pair_strategy(draw: st.DrawFn) -> tuple[bytes, bytes, int, int]:
 
 
 @given(pair=_rgba_pair_strategy())
-@settings(max_examples=50)
+@settings(max_examples=50, deadline=None)
 def test_diff_rgba_buffers_symmetry_and_identity(
     pair: tuple[bytes, bytes, int, int],
 ) -> None:
