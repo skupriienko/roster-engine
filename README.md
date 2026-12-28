@@ -9,6 +9,35 @@ Multi-agent pipelines fail from conflicting writes, runaway token spend, and ung
 
 ---
 
+## The Problem
+
+Multi-agent harnesses fail when subagents share unpartitioned write paths, scouts burn frontier tokens on reconnaissance, and irreversible (`ONE_WAY_DOOR`) actions run without bounded arbitration. `roster-engine` provides a single deterministic governance plane across Python and Pure Safe Rust (`#![forbid(unsafe_code)]`).
+
+```text
+  Task Prompt / Registry
+        |
+        +---> TaxonomyEngine (6 schemes, BM25 routing, Bernstein waves)
+        +---> Runtime Guards (ScoutDownshift, ConductorBloat, PreStageReadiness)
+        +---> DialecticalArbiter (READ_ONLY | TWO_WAY_DOOR | ONE_WAY_DOOR)
+        +---> visual_diff (RGBA / P6 PPM) + export_bundle (5 hosts)
+```
+
+---
+
+## Competitive Comparison Matrix
+
+| Capability | `roster-engine` | `LangGraph` | `CrewAI` | `Ray` |
+| :--- | :--- | :--- | :--- | :--- |
+| Runtime dependencies | `0` (pure stdlib) | Heavy | Heavy | Heavy cluster |
+| Bernstein wave planning | Built-in + Safe Rust | Manual graph | Manual | Task DAG only |
+| Scout / bloat / quota guards | Built-in | Custom | Custom | N/A |
+| Reversibility door arbitration | Built-in | Custom | Custom | N/A |
+| Built-in Stdio MCP | 12 tools | Separate | Separate | N/A |
+
+See [Competitive Research](docs/COMPETITIVE_RESEARCH.md) and [Architecture](docs/ARCHITECTURE.md) for primary sources and honest trade-offs.
+
+---
+
 ## Core Capabilities
 
 - **Composable Registry (`RosterRegistry`)**: Typed CRUD for `AgentProfile`, `SkillSpec`, `RuleSpec`, and `PackageTarget` with immutable cloning (`clone_with_overrides`) and deterministic JSON persistence.
